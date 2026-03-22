@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>知匣 · 个人知识库</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">匣</span>
+        <div>
+          <h1 class="brand-name">知匣</h1>
+          <p class="brand-tag">个人知识库</p>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-block" id="btnNew">
+        <span class="btn-icon">+</span> 新建条目
+      </button>
+
+      <nav class="nav-section" aria-label="视图">
+        <p class="nav-label">视图</p>
+        <ul class="nav-list" id="navViews">
+          <li><button type="button" class="nav-item active" data-view="all">全部</button></li>
+          <li><button type="button" class="nav-item" data-view="starred">星标</button></li>
+          <li><button type="button" class="nav-item" data-view="recent">最近</button></li>
+        </ul>
+      </nav>
+
+      <nav class="nav-section" aria-label="类型筛选">
+        <p class="nav-label">类型</p>
+        <ul class="nav-list" id="typeFilters"></ul>
+      </nav>
+
+      <nav class="nav-section flex-grow" aria-label="标签">
+        <p class="nav-label">标签</p>
+        <ul class="nav-list tag-cloud" id="tagList"></ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="btn btn-ghost btn-sm" id="btnExport" title="导出 JSON">导出备份</button>
+        <label class="btn btn-ghost btn-sm file-label">
+          导入
+          <input type="file" id="importFile" accept=".json,application/json" hidden />
+        </label>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="toolbar">
+        <div class="search-wrap">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input type="search" id="searchInput" class="search-input" placeholder="搜索标题、正文、来源…" autocomplete="off" />
+        </div>
+        <div class="toolbar-actions">
+          <div class="sort-wrap">
+            <label for="sortSelect" class="sr-only">排序</label>
+            <select id="sortSelect" class="select">
+              <option value="updated">最近更新</option>
+              <option value="created">创建时间</option>
+              <option value="title">标题</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-ghost" id="btnTheme" title="切换明暗主题">◐</button>
+        </div>
+      </header>
+
+      <section class="stats-bar" aria-live="polite">
+        <span id="statText"></span>
+      </section>
+
+      <section class="content">
+        <div id="emptyState" class="empty-state hidden">
+          <div class="empty-illustration" aria-hidden="true">📚</div>
+          <h2>从这里开始沉淀知识</h2>
+          <p>记录笔记、收藏链接、摘录灵感——所有内容保存在本机浏览器，可随时导出备份。</p>
+          <button type="button" class="btn btn-primary" id="btnNewEmpty">新建第一条</button>
+        </div>
+        <ul id="cardList" class="card-list"></ul>
+      </section>
+    </main>
+  </div>
+
+  <!-- 编辑抽屉 -->
+  <div class="drawer-overlay hidden" id="drawerOverlay" aria-hidden="true"></div>
+  <aside class="drawer hidden" id="drawer" role="dialog" aria-labelledby="drawerTitle" aria-modal="true">
+    <div class="drawer-header">
+      <h2 id="drawerTitle" class="drawer-title">新建条目</h2>
+      <button type="button" class="btn-icon-only" id="drawerClose" aria-label="关闭">×</button>
+    </div>
+    <form id="entryForm" class="drawer-body">
+      <input type="hidden" id="entryId" />
+
+      <div class="field">
+        <label for="entryTitle">标题</label>
+        <input type="text" id="entryTitle" required maxlength="200" placeholder="一句话概括这条知识" />
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="entryType">类型</label>
+          <select id="entryType">
+            <option value="note">笔记</option>
+            <option value="link">链接</option>
+            <option value="snippet">摘录</option>
+            <option value="idea">灵感</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="entrySource">来源（可选）</label>
+          <input type="text" id="entrySource" maxlength="300" placeholder="书名、网址、课程名…" />
+        </div>
+      </div>
+
+      <div class="field" id="urlField">
+        <label for="entryUrl">链接地址</label>
+        <input type="url" id="entryUrl" placeholder="https://" />
+      </div>
+
+      <div class="field">
+        <label for="entryBody">正文</label>
+        <textarea id="entryBody" rows="12" placeholder="写下要点、摘要或自己的理解…"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="entryTags">标签（逗号分隔）</label>
+        <input type="text" id="entryTags" placeholder="例如：前端, 读书, 工作" />
+      </div>
+
+      <div class="field checkbox-field">
+        <label class="checkbox">
+          <input type="checkbox" id="entryStarred" />
+          <span>加入星标，便于快速回顾</span>
+        </label>
+      </div>
+
+      <div class="drawer-footer">
+        <button type="button" class="btn btn-ghost" id="btnDelete" hidden>删除</button>
+        <div class="drawer-footer-right">
+          <button type="button" class="btn btn-ghost" id="btnCancel">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </div>
+    </form>
+  </aside>
+
+  <div class="toast hidden" id="toast" role="status"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
